@@ -61,7 +61,7 @@ unless changed with `localvllm backend default omni`).
 ## Requirements
 
 - Linux x86-64 or ARM64 (Ubuntu, Debian, Fedora, RHEL, or compatible; hardware support depends on the vLLM wheel)
-- Python 3.11–3.13 for new environments; Python 3.12 is preferred and installed privately if unavailable
+- No Python to choose: the manager picks one the vLLM release supports (3.12 today) and installs it privately if unavailable
 - An NVIDIA GPU with a working driver for normal GPU serving
 - ROCm is possible with a matching vLLM wheel; CPU is experimental
 - ROCm/CPU may require hardware-specific packages and pip options; see
@@ -71,8 +71,12 @@ unless changed with `localvllm backend default omni`).
 - Enough VRAM for the model(s) you select
 
 The installer creates a virtualenv per backend and installs vLLM with `pip`.
-For a new environment it prefers Python 3.12 and uses an isolated uv-managed
-Python if a compatible interpreter is missing. It does not replace your system
+Since Local vLLM 1.7.0, install and update read the Python range of the vLLM
+release from PyPI. They prefer Python 3.12 while vLLM supports it (then the next
+version it accepts) and use an isolated uv-managed Python if the system has no
+suitable one. Omni uses Python 3.11–3.13, and ROCm requires 3.12. If
+`LOCALVLLM_PYTHON` names an interpreter the plain vLLM release cannot use, a
+compatible one is used instead, with a warning. It does not replace your system
 Python or install a GPU driver or CUDA Toolkit.
 
 ## Install
@@ -517,7 +521,7 @@ TASK=score
 when a value contains spaces:
 
 ```bash
-EXTRA_ARGS=(--rope-scaling '{"type":"yarn","factor":2.0}')
+EXTRA_ARGS=(--default-chat-template-kwargs '{"enable_thinking": false}')
 ```
 
 Use `EXTRA_ENV` for environment variables:

@@ -16,10 +16,11 @@ hardware and configuration.
 - Enough disk space for packages and model weights. An install can download
   several gigabytes. The installer may request `sudo` for system packages.
 
-The installer chooses a compatible Python for new environments. If none is
-available, it downloads an isolated Python 3.12 using uv inside `~/ai-vllm`;
-it does not replace your system Python. Existing environments are preserved
-unless you explicitly install, repair, update, or uninstall that backend.
+The installer chooses a Python that the vLLM release supports, so you do not
+need to pick one. If none is available, it downloads an isolated Python (3.12
+today) using uv inside `~/ai-vllm`; it does not replace your system Python.
+Existing environments are preserved unless you explicitly install, repair,
+update, or uninstall that backend.
 
 ## Install
 
@@ -440,6 +441,13 @@ replacement; failures restore the previous files and serving configuration.
 A shared router update restarts affected running routers, including Omni.
 An external llama-swap selected by `LOCALVLLM_LLAMA_SWAP_BIN` or PATH is reported
 but left for its owner/package manager to update.
+
+If the new vLLM release cannot run on an environment's Python, the update builds
+that environment again with a compatible one and keeps the old environment for
+`localvllm update --rollback`. Packages you added to it by hand are not carried
+over, and the rebuild needs about 20 GB free. This starts with Local vLLM 1.7.0:
+if your environment already uses Python 3.10, run `localvllm update` twice, once
+to get the new manager and once to rebuild.
 
 `localvllm update --scripts-only` refreshes manager files without changing engine
 or router versions. `--vllm-only` updates engine packages only. `--no-start`

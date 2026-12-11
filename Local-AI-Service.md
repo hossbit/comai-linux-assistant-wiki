@@ -356,10 +356,12 @@ browser. `--open` requires a graphical desktop and `xdg-open`. Open the URL
 from a browser that can reach the server; a loopback address refers to the
 machine where the browser runs.
 
-With API keys enabled, leave the browser login username blank and enter
-your saved API key as the password. `localai key list` only shows metadata;
-if you need a new secret, run `localai key create browser` and save the key
-printed once. Keys are never included in the printed URL.
+With API keys enabled, the dashboard (llama-swap v281 or newer) shows a sign-in
+form: enter your saved API key. Older llama-swap versions show the browser's
+login prompt instead: leave the username blank and use the key as the password.
+`localai key list` only shows metadata; if you need a new secret, run
+`localai key create browser` and save the key printed once. Keys are never
+included in the printed URL.
 
 
 ## Connect Applications
@@ -988,8 +990,10 @@ from llama.cpp's own [speculative decoding
 docs](https://github.com/ggml-org/llama.cpp/blob/master/docs/speculative.md).
 
 The `draft-*` `SPEC_TYPE` values (`draft-simple`, `draft-eagle3`, `draft-mtp`,
-`draft-dflash`, `draft-dspark`) need an actual smaller model to draft from,
-unlike the `ngram-*` self-speculative variants above. Point one at a model
+`draft-dflash`, `draft-dflash2`, `draft-dspark`, `draft-lilicorr`) need an
+actual smaller model to draft from, unlike the `ngram-*` self-speculative
+variants above. `draft-dflash2` and `draft-lilicorr` need LocalAI 1.11.1 or
+newer and a llama.cpp build that supports them. Point one at a model
 with a per-model override (see [Per-Model Overrides](#per-model-overrides)):
 
 ```bash
