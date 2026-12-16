@@ -1357,6 +1357,9 @@ authentication.
 | Action | Example | What happens |
 | --- | --- | --- |
 | Show all commands | `localai help` | Displays the main command list |
+| Help for one command | `localai COMMAND --help` | Shows that command's options without running it; `localai help COMMAND` is the same |
+| List models for scripts | `localai models --json` | Prints the model list as JSON |
+| Recent log lines | `localai logs --no-follow -n 50` | Prints the end of the log and exits |
 | Show help using a flag | `localai --help` | Displays the same main help |
 | Show installed versions | `localai version` | Shows LocalAI, llama.cpp, and llama-swap versions |
 

@@ -330,6 +330,8 @@ localvllm doctor --json all
 ```
 
 `localvllm help` shows the common commands; `localvllm help --all` shows every one.
+`localvllm COMMAND --help` (or `localvllm help COMMAND`) shows one command's options
+without running it, and a mistyped command suggests the closest one.
 Older names (`check`, `config check`, `metrics`, `pull`, `rollback`, `setup`,
 `switch`) still work. `doctor --chat` also tests a reply, and
 `update --rollback [BACKEND]` returns to the previous environment.
