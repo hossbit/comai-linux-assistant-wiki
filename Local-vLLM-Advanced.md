@@ -291,7 +291,15 @@ Discovering a `.gguf` file here does not guarantee that it can be served.
 
 | Command | Purpose |
 | --- | --- |
-| `localvllm` / `localvllm menu` / `localvllm setup` | Open guided model management in a terminal. |
+| `localvllm` / `localvllm help` | Show the commands. |
+| `localvllm menu` / `localvllm setup` | Open guided model management in a terminal. |
+| `localvllm search WORDS` | List popular Hugging Face models (GGUF left out). |
+| `localvllm fit ORG/MODEL [--revision REF]` | Estimate GPU and disk fit without downloading. Exit status 3: too big for the GPU; 4: not enough disk. |
+| `localvllm remove MODEL [--delete-files [--yes]]` | Remove a registration; `--delete-files` also deletes a downloaded model. |
+| `localvllm chat [MODEL] [-m TEXT] [--think]` | Chat with the running server. |
+| `localvllm bench [MODEL]` | Measure the running model (`suggest --benchmark` options apply). |
+| `localvllm disk` | Show space used by environments, models, cache and logs. |
+| `localvllm completion [bash]` | Print the Tab-completion script. |
 | `localvllm add ORG/MODEL [--revision REF]` | Download/register a model without selecting a different active model. |
 | `localvllm add /path/to/model` | Register a complete existing folder without moving or copying it. |
 | `localvllm mode [direct\|swap]` | Show/change the selected backend's serving mode. |
@@ -335,6 +343,17 @@ without running it, and a mistyped command suggests the closest one.
 Older names (`check`, `config check`, `metrics`, `pull`, `rollback`, `setup`,
 `switch`) still work. `doctor --chat` also tests a reply, and
 `update --rollback [BACKEND]` returns to the previous environment.
+
+### Tab completion
+
+```bash
+mkdir -p ~/.local/share/bash-completion/completions
+localvllm completion > ~/.local/share/bash-completion/completions/localvllm
+```
+
+Open a new terminal. It completes commands and registered model names (the
+latter needs `jq`). Run it again after an update to pick up new commands.
+Delete that file if you uninstall.
 
 ### Backend management
 
@@ -775,6 +794,9 @@ unauthenticated launcher.
 
 ## Suggest and benchmark
 
+`localvllm bench [MODEL]` is the short form of `suggest --benchmark`; without a
+model it measures the selected one.
+
 ```bash
 localvllm suggest
 localvllm suggest Qwen3-8B
@@ -871,6 +893,9 @@ Fix: add these lines to ~/ai-vllm/conf/backends/vllm/models.d/Qwen__Qwen3-0.6B.c
   MAX_NUM_SEQS=64
 then run: localvllm --backend vllm start
 ```
+
+When `start` recognises a memory failure it stops the service instead of letting
+systemd restart it, and in a terminal offers to apply a context size that fits.
 
 `localvllm suggest` gives settings sized to your GPU. In general, lower one or
 more of:

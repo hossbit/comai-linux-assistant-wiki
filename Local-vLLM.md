@@ -39,11 +39,19 @@ localvllm
 Running `localvllm` shows the command reference. Run `localvllm menu` to open
 the optional interactive interface.
 
-The menu lists your models and lets you download a model, add a folder, start
-or stop serving, and open the web interface. Choose **b** to manage vLLM or
-Omni; both have the same workflow and separate model lists. If an engine is
-missing, the menu offers to install it. Choose a compatible model that fits
-your hardware. Use `localvllm menu` for the guided first setup and later management.
+The menu lists your models; choose a number to run one. Quick keys download
+(**d**), start (**r**), stop (**s**) and chat (**c**), and four submenus hold
+the rest:
+
+| Key | Submenu | What is in it |
+| --- | --- | --- |
+| **m** | Models | Search, download, add a folder, fit check, suggested settings, benchmark, list, disk usage, remove |
+| **v** | Server | Start, stop, restart, apply changes, serving mode, vLLM or Omni, autostart, unload |
+| **a** | Chat and API | Terminal chat, API docs or dashboard, API details, API keys |
+| **h** | Health and updates | Status, metrics, logs, doctor, versions, update, rollback |
+
+Both engines have the same workflow and separate model lists. If an engine is
+missing, the menu offers to install it.
 
 The default installation directory is `~/ai-vllm`. If `localvllm` is not found,
 open a new terminal or add `~/.local/bin` to your `PATH`.
@@ -98,6 +106,33 @@ The manager currently manages native virtual environments, not containers.
 Installer regression checks simulate ARM64 and Red Hat paths; this does not
 constitute real inference testing on those machines. Real AMD, ARM64, Red Hat
 and multi-GPU inference still require access to matching hardware.
+
+## Find a model that fits
+
+```bash
+localvllm search qwen3              # Ten popular matches on Hugging Face
+localvllm fit Qwen/Qwen3-0.6B       # Compare with your GPU memory and free disk
+```
+
+`search` sends your words to huggingface.co and leaves out GGUF repositories.
+`fit` reads file sizes without downloading anything and answers *should fit*,
+*tight* or *too big*. It is an estimate: a model close to the limit may still
+need a smaller context. `add` runs the same check first and asks before
+downloading a model that looks too big.
+
+## Chat in the terminal
+
+With the server running:
+
+```bash
+localvllm chat                      # Conversation; /reset clears, /exit leaves
+localvllm chat -m "What is Linux?"  # One reply, then exit
+localvllm chat --think              # Also show <think> reasoning
+```
+
+`chat` never starts or reconfigures the server. A long conversation can exceed
+the model's context; use `/reset`. `localvllm bench` measures the speed of the
+running model.
 
 ## Choose your workflow
 
@@ -294,7 +329,7 @@ localvllm ui --open
 localvllm --backend omni ui --open
 ```
 
-The menu's **w** action opens the same page. On a headless server, `localvllm ui`
+In the menu, choose **a**, then **2**, to open the same page. On a headless server, `localvllm ui`
 prints the URL. You can explicitly request it with `localvllm ui --dashboard`.
 The dashboard provides model load/unload, status and logs. In direct mode,
 `localvllm ui --open` opens the engine's API documentation instead.
@@ -307,7 +342,7 @@ model APIs that are not supported by the proxy remain available in direct mode.
 
 ## Example models and downloads
 
-Choose **e** in the menu to select and download an example model. Weight storage
+In the menu, choose **m**, then **3**, to select and download an example model. Weight storage
 estimates exclude runtime memory and KV caches. Larger context and concurrent
 requests need additional memory. Omni models may require several stages and the
 [matching upstream deployment recipe](https://docs.vllm.ai/projects/vllm-omni/en/latest/models/supported_models/).
@@ -322,14 +357,21 @@ connection to resume. Never put a token in an issue or log you share.
 ## Apply or remove registrations
 
 `add` preserves the running service. In automatic mode, apply new
-registrations using the menu's **c** action or `localvllm reload` when ready.
+registrations with `localvllm reload` (menu: **v**, then **4**) when ready.
 Applying a changed launcher may restart the backend and interrupt requests.
 A failed application restores the previous launcher and attempts service recovery.
 
-Choose **x** in the menu, or run `localvllm remove MODEL`, to remove a registration.
-Stop the backend and select a different direct-mode model first. Weight files
-and the shared download cache are preserved. User-managed folders or links must
-be moved outside the model library first; they are never deleted by this command.
+Run `localvllm remove MODEL` (menu: **m**, then **11**) to remove a
+registration. Stop the backend and select a different direct-mode model first.
+Weight files and the shared download cache are preserved. User-managed folders
+or links must be moved outside the model library first; they are never deleted.
+
+To free disk space, `localvllm remove MODEL --delete-files` (menu: **m**, then
+**12**) also deletes a downloaded Hugging Face model, all revisions, after you
+confirm. This cannot be undone; download it again to get it back. It works for
+the selected model too, and refuses when another registration uses the same
+files. `localvllm disk` shows what takes the space.
+
 Use `--backend omni` for Omni. Reload before starting after removing registrations.
 
 ## Add models
@@ -406,11 +448,17 @@ prints the configured locations.
 ## Commands
 
 ```bash
-localvllm                       # Guided model management
+localvllm                       # Show commands
+localvllm menu                  # Guided setup and model management
+localvllm search WORDS         # Find models on Hugging Face
+localvllm fit ORG/MODEL        # Check GPU and disk before downloading
 localvllm add ORG/MODEL        # Download/register without selecting it
 localvllm add /path/to/model    # Register an existing complete folder
 localvllm mode                 # Show the serving mode
 localvllm status                # Server status
+localvllm chat                  # Talk to the running model
+localvllm bench                 # Measure its speed
+localvllm disk                  # Space used by engines, models and cache
 localvllm models                # Available models
 localvllm ui --open             # API docs or model dashboard
 localvllm doctor all            # Diagnostics
@@ -430,7 +478,7 @@ localvllm update --all       # Every installed backend
 ```
 
 `version` shows the manager, vLLM, Omni, Python, serving mode and installed
-llama-swap version/path. The menu's **u** action updates all installed components.
+llama-swap version/path. In the menu, choose **h**, then **7**, to update all installed components.
 
 A normal update checks the active backend, shared manager/helpers, and an
 installed project-managed llama-swap binary. The active backend is selected by
@@ -480,9 +528,9 @@ missing GPU drivers, network errors, or insufficient disk space.
 
 ### The model does not start on a small GPU
 
-`localvllm start` prints the cause and the exact lines to add, for example
-`MAX_MODEL_LEN=3072` and `MAX_NUM_SEQS=64`. Add them to the model's override
-file and start again. `localvllm suggest` shows settings sized to your GPU. See
+`localvllm start` stops the service (so it does not keep restarting) and prints
+the cause and the lines to add, for example `MAX_MODEL_LEN=3072` and
+`MAX_NUM_SEQS=64`. In a terminal it offers to add them and start again. `localvllm suggest` shows settings sized to your GPU. See
 [out of memory during startup](Local-vLLM-Advanced.md#out-of-memory-during-startup).
 
 For other issues, see the [troubleshooting reference](Local-vLLM-Advanced.md#troubleshooting).
