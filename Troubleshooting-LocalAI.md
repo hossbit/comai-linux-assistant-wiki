@@ -19,7 +19,16 @@ longer reported as a successful load or an empty loaded-model list.
 Run `localai status`, `localai doctor`, and `localai logs` to check service,
 authentication, and model startup errors. After a model change, run
 `localai reload`. With the default swap policy, `load all` loads models in
-sequence; it does not guarantee they all remain in memory together.
+sequence; it does not guarantee they all remain in memory together. With
+LocalAI 1.12.0 or newer, `localai config MODEL_ID keep_loaded=1` and
+`localai reload` keep a model loaded while others load.
+
+## Vision Model Cannot See Images
+
+The model needs its `mmproj*.gguf` projector in the same folder. With LocalAI
+1.12.0 or newer, run the `localai add` command for that model again, then
+`localai reload`. See
+[Multimodal Models](Local-AI-Service.md#multimodal-models).
 
 Run `localai ui --open` to open llama-swap’s dashboard. Use
 `localai ui --help` for direct links to chat, models, logs, and performance. Embedding

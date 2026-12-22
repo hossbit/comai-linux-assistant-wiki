@@ -51,6 +51,8 @@ localai ui --chat --open
 ```
 
 On a server without a desktop, run `localai ui` to print the dashboard URL.
+Since LocalAI 1.12.0, `localai connect` prints client setup and `localai menu`
+lets you pick common tasks and models by number.
 
 | Default location | Purpose |
 | --- | --- |
@@ -69,6 +71,9 @@ if your installation uses a different port or directory.
 | --- | --- |
 | Install in another directory or from source | [Installation options](#install-localai) |
 | Add a model or its split files | [Add models](#add-models) |
+| Find a model on Hugging Face | [Find and download](#find-and-download-a-model) |
+| Remove a model | [Remove a model](#remove-a-model) |
+| Keep two models loaded | [Keep models loaded](#keep-models-loaded-together) |
 | Start, stop, or check the service | [Daily commands](#start-stop-restart) |
 | Open chat or manage loaded models | [Browser dashboard](#browser-dashboard-and-chat) |
 | Connect a client or call the API | [Connect applications](#connect-applications) |
@@ -168,6 +173,39 @@ Use a chat or instruct GGUF model for chat requests. For example:
 Qwen2.5-Coder-7B-Instruct-Q2_K.gguf
 Qwen2.5-Coder-7B-Instruct-Q4_K_M.gguf
 ```
+
+### Find and download a model
+
+LocalAI 1.12.0 and newer can search and download for you:
+
+```bash
+localai search qwen coder                  # repositories, most downloaded first
+localai add ORG/REPO                       # list files: fits GPU, fits RAM, tight, too big
+localai add ORG/REPO:Q4_K_M                # download one
+localai add /path/to/MODEL.gguf            # or link a file you already have
+localai reload
+```
+
+The fit labels compare file size with your VRAM and RAM. They are a rough
+guide, because context size also uses memory. Downloads are checked against
+their checksum and resume when interrupted. Set `HF_TOKEN` for private or
+gated repositories.
+
+For a vision model, `localai add` also downloads or links the `mmproj*.gguf`
+projector and puts both in one folder. If you downloaded the model earlier
+without it, run the same command again.
+
+### Remove a model
+
+```bash
+localai remove MODEL_ID
+```
+
+A linked model loses only its link; your files stay. Downloaded files are
+deleted after you confirm (`--yes` skips the question). Its `models.d` file is
+kept. Run `localai reload` afterwards.
+
+### Add files by hand
 
 Place GGUF files under the LocalAI models directory:
 
@@ -366,6 +404,11 @@ included in the printed URL.
 
 ## Connect Applications
 
+`localai connect` prints your API address with ready-to-paste setup for curl,
+Python and OpenCode (LocalAI 1.12.0+). Add `curl`, `python` or `opencode` to
+show one, and `--model MODEL_ID` to choose the model. It never prints your API
+key; the examples read it from `LOCALAI_API_KEY`.
+
 Set an OpenAI-compatible client's API base URL to:
 
 ```text
@@ -421,6 +464,14 @@ localai suggest MODEL_ID
 Suggestions are estimates. Context, cache, batching, model architecture, and
 other running applications also affect memory and speed.
 
+To save a suggestion as the model's own settings (LocalAI 1.12.0+):
+
+```bash
+localai suggest --apply MODEL_ID
+localai reload
+localai config MODEL_ID --reset    # undo: removes all of that model's settings
+```
+
 ### Measure your current configuration
 
 ```bash
@@ -442,6 +493,16 @@ It does not change settings.
 | `--json` | Return samples and medians for comparison |
 
 ### Save comparable results
+
+LocalAI 1.12.0 and newer keeps every benchmark in `~/ai/conf/benchmarks.jsonl`,
+with the backend, context size and GPU layers it ran with:
+
+```bash
+localai suggest --history
+localai suggest --history MODEL_ID
+```
+
+To keep one run's full samples in your own file:
 
 ```bash
 localai suggest --benchmark MODEL_ID --runs 3 --tokens 128 --json > benchmark.json
@@ -468,6 +529,35 @@ override settings for one model, drop a file at
 | KV cache | Memory used to retain context during generation |
 | Parallel | How many requests can be processed at once |
 | Batch / microbatch | How input tokens are grouped for processing |
+
+### Change settings from the command line
+
+LocalAI 1.12.0 and newer edits this file for you and checks each value:
+
+```bash
+localai config MODEL_ID                             # show settings
+localai config MODEL_ID ctx_size=8192 parallel=1
+localai config MODEL_ID ctx_size=                   # back to the default
+localai config MODEL_ID --reset                     # remove all its settings
+localai reload
+```
+
+`localai config --help` lists the supported keys. Edit the file by hand for
+anything else.
+
+### Keep models loaded together
+
+By default loading one model unloads another. To keep one in memory, for
+example an embedding model next to a chat model:
+
+```bash
+localai config EMBED_MODEL_ID keep_loaded=1
+localai reload
+```
+
+Loading other models no longer unloads it, and several kept models run at the
+same time. A kept model does not expire unless you also set its `ttl`. Make
+sure the models fit in memory together.
 
 ### Start with a small override
 
@@ -1125,6 +1215,9 @@ Keep a vision/audio model in its own folder alongside a projector file named
 `-- mmproj-gemma.gguf
 ```
 
+`localai add` creates this layout for you (LocalAI 1.12.0+, see
+[Find and download](#find-and-download-a-model)).
+
 LocalAI detects the projector file and adds `--mmproj` automatically. The
 projector file itself is never registered as its own model entry. Flat
 top-level models (not in their own folder) need an explicit `MMPROJ=` in a
@@ -1256,6 +1349,12 @@ your hardware and installed dependencies.
 
 | Action | Example | What happens |
 | --- | --- | --- |
+| Search Hugging Face | `localai search qwen coder` | Lists GGUF repositories by downloads |
+| Show or change settings | `localai config MODEL_ID ttl=0` | Shows or edits one model's `models.d` file |
+| Keep a model loaded | `localai config MODEL_ID keep_loaded=1` | Stays in memory while others load |
+| Remove a model | `localai remove MODEL_ID` | Removes a link, or deletes a download after asking |
+| Save suggested settings | `localai suggest --apply MODEL_ID` | Writes the suggestion to the model's settings |
+| Compare benchmarks | `localai suggest --history` | Shows saved results |
 | Link a local model | `localai add /path/to/MODEL.gguf` | Links a file or folder without copying it |
 | Download a model | `localai add ORG/REPO:Q4_K_M` | Downloads GGUF files from Hugging Face with checksum verification; `ORG/REPO` alone lists them |
 | List models | `localai models` | Shows IDs, model modes, sizes, and loaded state |
@@ -1356,7 +1455,10 @@ authentication.
 
 | Action | Example | What happens |
 | --- | --- | --- |
-| Show all commands | `localai help` | Displays the main command list |
+| Show common commands | `localai help` | Grouped into Models, Server, Connect and System |
+| Show all commands | `localai help --all` | Includes every command |
+| Pick from a menu | `localai menu` | Numbered tasks and models; needs a terminal |
+| Client setup | `localai connect` | API address and curl, Python, OpenCode examples |
 | Help for one command | `localai COMMAND --help` | Shows that command's options without running it; `localai help COMMAND` is the same |
 | List models for scripts | `localai models --json` | Prints the model list as JSON |
 | Recent log lines | `localai logs --no-follow -n 50` | Prints the end of the log and exits |
